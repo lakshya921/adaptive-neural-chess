@@ -31,7 +31,6 @@ add_library(chess_core STATIC
     src/evaluation/evaluate.cpp
     src/evaluation/nnue.cpp
     src/neural/network.cpp
-    src/neural/layers.cpp
     src/neural/training.cpp
     src/training/selfplay.cpp
     src/training/experience.cpp

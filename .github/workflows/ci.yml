@@ -71,15 +71,35 @@ jobs:
       - name: Build WASM
         run: |
           cd engine
-          mkdir build_wasm && cd build_wasm
+          mkdir -p build_wasm && cd build_wasm
           emcmake cmake .. -DBUILD_WASM=ON -DBUILD_TESTS=OFF -DBUILD_UCI=OFF
           emmake make -j$(nproc) chess_core
 
       - name: Build JS bindings
         run: |
-          cd wasm/scripts
-          chmod +x build_wasm.sh
-          ./build_wasm.sh
+          cd engine/build_wasm
+          emcc -O3 -s WASM=1 \
+              -s MODULARIZE=1 \
+              -s EXPORT_NAME=ChessEngine \
+              -s EXPORT_ES6=0 \
+              -s ALLOW_MEMORY_GROWTH=1 \
+              -s INITIAL_MEMORY=64MB \
+              -s MAXIMUM_MEMORY=512MB \
+              -s USE_PTHREADS=1 \
+              -s PTHREAD_POOL_SIZE=4 \
+              -s EXPORTED_RUNTIME_METHODS='["ccall","cwrap","HEAPU8","HEAP32","HEAPF32"]' \
+              -s EXPORTED_FUNCTIONS='["_malloc","_free"]' \
+              -I../../engine/include \
+              ../../wasm/bindings/chess_engine.cpp \
+              libchess_core.a \
+              -o chess_engine.js \
+              --pre-js ../../wasm/bindings/pre.js \
+              --post-js ../../wasm/bindings/post.js
+
+      - name: Copy WASM to frontend
+        run: |
+          cp engine/build_wasm/chess_engine.js frontend/public/
+          cp engine/build_wasm/chess_engine.wasm frontend/public/
 
       - name: Upload WASM artifacts
         uses: actions/upload-artifact@v4
