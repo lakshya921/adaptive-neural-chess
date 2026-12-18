@@ -11,7 +11,7 @@
 namespace chess {
 namespace neural {
 
-static std::mt19937 rng(0xNEURAL);
+static std::mt19937 rng(0xDEADBEEF);
 
 float he_init(int fan_in) {
     std::normal_distribution<float> dist(0.0f, std::sqrt(2.0f / fan_in));
@@ -55,20 +55,20 @@ Tensor ConvLayer::forward(const Tensor& input) {
 
 Tensor ResidualBlock::forward(const Tensor& input) {
     Tensor x = conv1.forward(input);
-    x = batch_norm(x, bn1_weight, bn1_bias, bn1_mean, bn1_var, true);
-    x = relu(x);
+    x = Network::batch_norm(x, bn1_weight, bn1_bias, bn1_mean, bn1_var, true);
+    x = Network::relu(x);
     x = conv2.forward(x);
-    x = batch_norm(x, bn2_weight, bn2_bias, bn2_mean, bn2_var, true);
+    x = Network::batch_norm(x, bn2_weight, bn2_bias, bn2_mean, bn2_var, true);
 
     for (size_t i = 0; i < x.data.size(); ++i) x.data[i] += input.data[i];
-    x = relu(x);
+    x = Network::relu(x);
     return x;
 }
 
 Tensor PolicyHead::forward(const Tensor& input) {
     Tensor x = conv.forward(input);
-    x = batch_norm(x, bn_weight, bn_bias, bn_mean, bn_var, true);
-    x = relu(x);
+    x = Network::batch_norm(x, bn_weight, bn_bias, bn_mean, bn_var, true);
+    x = Network::relu(x);
 
     int N = x.shape[0];
     x.reshape({N, 2 * 8 * 8});
@@ -83,13 +83,13 @@ Tensor PolicyHead::forward(const Tensor& input) {
             output[n * output.shape[1] + i] = sum;
         }
     }
-    return softmax(output);
+    return Network::softmax(output);
 }
 
 Tensor ValueHead::forward(const Tensor& input) {
     Tensor x = conv.forward(input);
-    x = batch_norm(x, bn_weight, bn_bias, bn_mean, bn_var, true);
-    x = relu(x);
+    x = Network::batch_norm(x, bn_weight, bn_bias, bn_mean, bn_var, true);
+    x = Network::relu(x);
 
     int N = x.shape[0];
     x.reshape({N, 1 * 8 * 8});
@@ -116,13 +116,13 @@ Tensor ValueHead::forward(const Tensor& input) {
     return output;
 }
 
-Network::Network(const NetworkConfig& config) : config_(config) {
-    input_conv_ = ConvLayer(config.input_channels, config.policy_filters, 3, 1, 1);
+Network::Network(const NetworkConfig& config) : config_(config),
+    input_conv_(config.input_channels, config.policy_filters, 3, 1, 1),
+    policy_head_(config.policy_filters, config.policy_head_size),
+    value_head_(config.policy_filters) {
     for (int i = 0; i < config.residual_blocks; ++i) {
         residual_blocks_.emplace_back(config.policy_filters);
     }
-    policy_head_ = PolicyHead(config.policy_filters, config.policy_head_size);
-    value_head_ = ValueHead(config.policy_filters);
     init_weights();
 }
 
@@ -341,7 +341,7 @@ Tensor position_to_tensor(const Position& pos, Color side) {
 Tensor position_to_tensor(const std::string& fen, Color side) {
     Board board;
     board.set_fen(fen);
-    return position_to_tensor(board.pos_, side);
+    return position_to_tensor(board.position(), side);
 }
 
 } // namespace neural

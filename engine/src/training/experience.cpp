@@ -1,7 +1,7 @@
 #include "chess/training.h"
 #include "chess/board.h"
 #include "chess/search.h"
-#include "chess/neural/network.h"
+#include "chess/neural.h"
 #include "chess/fen.h"
 #include <random>
 #include <fstream>
@@ -72,8 +72,9 @@ void ExperienceBuffer::save(const std::string& path) const {
         ofs.write(reinterpret_cast<const char*>(&policy_sz), sizeof(policy_sz));
         ofs.write(reinterpret_cast<const char*>(ex.policy_target.data()), policy_sz * sizeof(float));
 
-        size_t pos_data_size = sizeof(Position);
-        ofs.write(reinterpret_cast<const char*>(&ex.position), pos_data_size);
+        size_t fen_sz = ex.position_fen.size();
+        ofs.write(reinterpret_cast<const char*>(&fen_sz), sizeof(fen_sz));
+        ofs.write(ex.position_fen.c_str(), fen_sz);
     }
 }
 
@@ -85,7 +86,6 @@ void ExperienceBuffer::load(const std::string& path) {
     buffer_.clear();
     size_t sz;
     ifs.read(reinterpret_cast<char*>(&sz), sizeof(sz));
-    buffer_.reserve(std::min(sz, capacity_));
 
     for (size_t i = 0; i < sz; ++i) {
         TrainingExample ex;
@@ -100,7 +100,10 @@ void ExperienceBuffer::load(const std::string& path) {
         ex.policy_target.resize(policy_sz);
         ifs.read(reinterpret_cast<char*>(ex.policy_target.data()), policy_sz * sizeof(float));
 
-        ifs.read(reinterpret_cast<char*>(&ex.position), sizeof(Position));
+        size_t fen_sz;
+        ifs.read(reinterpret_cast<char*>(&fen_sz), sizeof(fen_sz));
+        ex.position_fen.resize(fen_sz);
+        ifs.read(&ex.position_fen[0], fen_sz);
         buffer_.push_back(std::move(ex));
     }
 }
@@ -130,7 +133,7 @@ void Trainer::train_step() {
     float lr = config_.learning_rate * std::pow(config_.lr_decay, steps_ / config_.lr_decay_steps);
 
     for (const auto& ex : batch) {
-        neural::Tensor input = neural::position_to_tensor(ex.position, ex.side_to_move);
+        neural::Tensor input = neural::position_to_tensor(ex.position_fen, ex.side_to_move);
         neural::Tensor policy_target({1, (int)ex.policy_target.size()});
         std::copy(ex.policy_target.begin(), ex.policy_target.end(), policy_target.data.begin());
         neural::Tensor value_target({1, 1});
@@ -173,7 +176,7 @@ float Trainer::validate() {
     float total_loss = 0.0f;
 
     for (const auto& ex : val_batch) {
-        neural::Tensor input = neural::position_to_tensor(ex.position, ex.side_to_move);
+        neural::Tensor input = neural::position_to_tensor(ex.position_fen, ex.side_to_move);
         auto [policy, value] = network_->forward_policy_value(input);
 
         float policy_loss = 0.0f;
@@ -202,10 +205,6 @@ SelfPlay::SelfPlay(const SelfPlayConfig& config) : config_(config) {}
 
 SelfPlay::~SelfPlay() = default;
 
-void SelfPlay::set_network(std::shared_ptr<neural::Network> net) {
-    network_ = net;
-}
-
 void SelfPlay::generate_games(int num_games, std::function<void(const TrainingExample&)> callback) {
     for (int i = 0; i < num_games; ++i) {
         std::vector<TrainingExample> examples;
@@ -217,16 +216,16 @@ void SelfPlay::generate_games(int num_games, std::function<void(const TrainingEx
 void SelfPlay::play_game(std::vector<TrainingExample>& examples) {
     Board board;
     std::vector<Move> game_moves;
-    std::vector<Position> positions;
+    std::vector<std::string> position_fens;
     std::vector<Color> sides;
     std::vector<std::vector<float>> policies;
     float temperature = config_.temperature;
 
     while (board.game_result() == GameResult::Ongoing && game_moves.size() < config_.max_moves) {
-        positions.push_back(board.pos_);
+        position_fens.push_back(board.get_fen());
         sides.push_back(board.side_to_move());
 
-        neural::Tensor input = neural::position_to_tensor(board.pos_, board.side_to_move());
+        neural::Tensor input = neural::position_to_tensor(board.position(), board.side_to_move());
         auto [policy, value] = network_->forward_policy_value(input);
 
         std::vector<float> policy_vec(policy.data.size());
@@ -247,12 +246,12 @@ void SelfPlay::play_game(std::vector<TrainingExample>& examples) {
     float game_value = (result == GameResult::WhiteWins) ? 1.0f :
                        (result == GameResult::BlackWins) ? -1.0f : 0.0f;
 
-    for (size_t i = 0; i < positions.size(); ++i) {
+    for (size_t i = 0; i < position_fens.size(); ++i) {
         Color side = sides[i];
         float value_target = (side == Color::White) ? game_value : -game_value;
 
         TrainingExample ex;
-        ex.position = positions[i];
+        ex.position_fen = position_fens[i];
         ex.side_to_move = side;
         ex.policy_target = policies[i];
         ex.value_target = value_target;
@@ -302,7 +301,7 @@ Move SelfPlay::select_move(const Board& board, const std::vector<float>& policy,
         sum += p;
     }
 
-    static std::mt19937 rng(0xSELFPLAY);
+    static std::mt19937 rng(0xBADF00D);
     std::uniform_real_distribution<float> dist(0.0f, sum);
     float r = dist(rng);
     float accum = 0.0f;
@@ -315,7 +314,7 @@ Move SelfPlay::select_move(const Board& board, const std::vector<float>& policy,
 
 float SelfPlay::evaluate_position(const Board& board) {
     if (!network_) return 0.0f;
-    neural::Tensor input = neural::position_to_tensor(board.pos_, board.side_to_move());
+    neural::Tensor input = neural::position_to_tensor(board.position(), board.side_to_move());
     auto [policy, value] = network_->forward_policy_value(input);
     return value[0];
 }

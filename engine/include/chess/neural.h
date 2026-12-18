@@ -125,6 +125,11 @@ public:
 
     const NetworkConfig& config() const { return config_; }
 
+    static Tensor batch_norm(const Tensor& input, const Tensor& weight, const Tensor& bias,
+                             const Tensor& mean, const Tensor& var, bool training);
+    static Tensor relu(const Tensor& input);
+    static Tensor softmax(const Tensor& input);
+
 private:
     NetworkConfig config_;
     bool training_ = false;
@@ -147,10 +152,7 @@ private:
 
     void init_weights();
     Tensor conv2d(const Tensor& input, const ConvLayer& layer);
-    Tensor batch_norm(const Tensor& input, const Tensor& weight, const Tensor& bias,
-                      const Tensor& mean, const Tensor& var, bool training);
-    Tensor relu(const Tensor& input);
-    Tensor softmax(const Tensor& input);
+
     Tensor cross_entropy_loss(const Tensor& logits, const Tensor& targets);
     Tensor mse_loss(const Tensor& pred, const Tensor& target);
 };

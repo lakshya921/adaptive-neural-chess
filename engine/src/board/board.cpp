@@ -4,6 +4,7 @@
 #include "chess/movegen.h"
 #include <algorithm>
 #include <cctype>
+#include <random>
 
 namespace chess {
 
@@ -26,11 +27,11 @@ void init_zobrist() {
     zobrist_initialized = true;
 }
 
-Key Board::hash() const { return pos_.hash; }
-Key Board::pawn_hash() const { return pos_.pawn_hash; }
+
 
 void Board::reset() {
     init_zobrist();
+    init_bitboard_tables();
     for (int c = 0; c < 2; ++c)
         for (int pt = 0; pt < 6; ++pt)
             pos_.pieces[c][pt] = 0;
@@ -201,12 +202,12 @@ void Board::do_move(Move move) {
     if (pos_.castle_rights) {
         pos_.hash ^= zobrist_castle[pos_.castle_rights];
         uint8_t old_rights = pos_.castle_rights;
-        if (from == Square::E1) pos_.castle_rights &= ~(CastleRight::WhiteKing | CastleRight::WhiteQueen);
-        if (from == Square::E8) pos_.castle_rights &= ~(CastleRight::BlackKing | CastleRight::BlackQueen);
-        if (from == Square::A1 || to == Square::A1) pos_.castle_rights &= ~CastleRight::WhiteQueen;
-        if (from == Square::H1 || to == Square::H1) pos_.castle_rights &= ~CastleRight::WhiteKing;
-        if (from == Square::A8 || to == Square::A8) pos_.castle_rights &= ~CastleRight::BlackQueen;
-        if (from == Square::H8 || to == Square::H8) pos_.castle_rights &= ~CastleRight::BlackKing;
+        if (from == Square::E1) pos_.castle_rights &= ~(static_cast<uint8_t>(CastleRight::WhiteKing) | static_cast<uint8_t>(CastleRight::WhiteQueen));
+        if (from == Square::E8) pos_.castle_rights &= ~(static_cast<uint8_t>(CastleRight::BlackKing) | static_cast<uint8_t>(CastleRight::BlackQueen));
+        if (from == Square::A1 || to == Square::A1) pos_.castle_rights &= ~static_cast<uint8_t>(CastleRight::WhiteQueen);
+        if (from == Square::H1 || to == Square::H1) pos_.castle_rights &= ~static_cast<uint8_t>(CastleRight::WhiteKing);
+        if (from == Square::A8 || to == Square::A8) pos_.castle_rights &= ~static_cast<uint8_t>(CastleRight::BlackQueen);
+        if (from == Square::H8 || to == Square::H8) pos_.castle_rights &= ~static_cast<uint8_t>(CastleRight::BlackKing);
         if (old_rights != pos_.castle_rights)
             pos_.hash ^= zobrist_castle[pos_.castle_rights];
     }
@@ -357,5 +358,13 @@ int Board::piece_count(Color c, PieceType pt) const {
 void Board::set_fen(const std::string& fen) { parse_fen(fen, *this); }
 std::string Board::get_fen() const { return generate_fen(*this); }
 Board Board::from_fen(const std::string& fen) { Board b; b.set_fen(fen); return b; }
+
+void Board::undo_move(Move move) {
+    unmake_move(move);
+}
+
+bool Board::is_attacked(Square s, Color by) const {
+    return chess::is_attacked(pos_, s, by);
+}
 
 } // namespace chess

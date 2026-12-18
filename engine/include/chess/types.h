@@ -153,8 +153,8 @@ constexpr int file_of(Square s) { return square_index(s) & 7; }
 constexpr int rank_of(Square s) { return square_index(s) >> 3; }
 constexpr U64 square_bb(Square s) { return SQUARE_BB[square_index(s)]; }
 
-constexpr U64 pawn_attacks_white(U64 pawns) { return shift_left(pawns, 7) & ~FILE_H | shift_left(pawns, 9) & ~FILE_A; }
-constexpr U64 pawn_attacks_black(U64 pawns) { return shift_right(pawns, 9) & ~FILE_H | shift_right(pawns, 7) & ~FILE_A; }
+constexpr U64 pawn_attacks_white(U64 pawns) { return (shift_left(pawns, 7) & ~FILE_H) | (shift_left(pawns, 9) & ~FILE_A); }
+constexpr U64 pawn_attacks_black(U64 pawns) { return (shift_right(pawns, 9) & ~FILE_H) | (shift_right(pawns, 7) & ~FILE_A); }
 
 inline U64 knight_attacks(Square s) {
     U64 bb = SQUARE_BB[square_index(s)];
@@ -184,9 +184,6 @@ inline U64 king_attacks(Square s) {
     attacks |= shift_right(bb, 7) & ~FILE_A;
     return attacks;
 }
-
-constexpr U64 between_bb[64][64];
-constexpr U64 line_bb[64][64];
 
 constexpr U64 rook_moves(Square s, U64 occupied) {
     U64 moves = 0;

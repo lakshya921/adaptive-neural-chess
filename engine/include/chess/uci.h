@@ -4,6 +4,7 @@
 #include "search.h"
 #include <string>
 #include <functional>
+#include <thread>
 #include <vector>
 
 namespace chess {
@@ -44,5 +45,8 @@ private:
     void search_thread_func();
     std::vector<std::string> tokenize(const std::string& line);
 };
+
+Move uci_to_move(const std::string& uci, const Board& board);
+std::string move_to_uci(Move move);
 
 } // namespace chess

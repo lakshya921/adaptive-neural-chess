@@ -17,6 +17,8 @@ public:
 
     bool make_move(Move move);
     void unmake_move(Move move);
+    void do_move(Move move);
+    void undo_move(Move move);
     bool is_legal(Move move) const;
     void generate_legal_moves(MoveList& list) const;
     bool in_check(Color c = Color::None) const;
@@ -35,6 +37,8 @@ public:
     int fullmove_number() const { return pos_.fullmove_number; }
     Key hash() const { return pos_.hash; }
     Key pawn_hash() const { return pos_.pawn_hash; }
+    const Position& position() const { return pos_; }
+    Position& position() { return pos_; }
 
     PieceType piece_on(Square s) const;
     Color color_on(Square s) const;
@@ -42,6 +46,9 @@ public:
     int piece_count(Color c, PieceType pt) const;
 
     static Board from_fen(const std::string& fen);
+
+    friend void parse_fen(const std::string& fen, Board& board);
+    friend std::string generate_fen(const Board& board);
 
 private:
     Position pos_;
@@ -64,8 +71,6 @@ private:
     void move_piece(Color c, PieceType pt, Square from, Square to);
     bool is_attacked(Square s, Color by) const;
     bool gives_check(Move move) const;
-    void do_move(Move move);
-    void undo_move(Move move);
 };
 
 inline bool Board::in_check(Color c) const {

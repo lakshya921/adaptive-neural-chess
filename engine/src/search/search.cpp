@@ -3,7 +3,7 @@
 #include "chess/movegen.h"
 #include "chess/evaluate.h"
 #include "chess/transposition.h"
-#include "chess/neural/network.h"
+#include "chess/neural.h"
 #include <algorithm>
 #include <chrono>
 #include <thread>
@@ -15,16 +15,12 @@ constexpr int MATE_SCORE = 30000;
 constexpr int INF = 32000;
 constexpr int DRAW_SCORE = 0;
 
-static const int PIECE_VALUES[6] = { 100, 320, 330, 500, 900, 20000 };
-
 Search::Search() {
     TranspositionTable::init(options_.hash_size);
-    NeuralNetwork::init();
 }
 
 Search::~Search() {
     TranspositionTable::cleanup();
-    NeuralNetwork::cleanup();
 }
 
 void Search::set_position(const Board& board) {
@@ -118,7 +114,7 @@ int Search::alpha_beta(int alpha, int beta, int depth, int ply, bool null_move, 
     Key hash = board_.hash();
     TTEntry* entry = TranspositionTable::probe(hash);
 
-    if (entry && entry->depth >= depth && entry->move != Move()) {
+    if (entry && entry->depth >= depth && entry->move != 0) {
         int tt_score = entry->score;
         if (tt_score > MATE_SCORE - 1000) tt_score -= ply;
         else if (tt_score < -MATE_SCORE + 1000) tt_score += ply;
@@ -144,7 +140,7 @@ int Search::alpha_beta(int alpha, int beta, int depth, int ply, bool null_move, 
     Move best_move = Move();
     int legal_count = 0;
 
-    int tt_move = entry ? entry->move.data : 0;
+    int tt_move = entry ? entry->move : 0;
     int killer1 = TranspositionTable::killer_move(ply, 0);
     int killer2 = TranspositionTable::killer_move(ply, 1);
 
@@ -229,7 +225,7 @@ int Search::quiescence(int alpha, int beta, int ply) {
     if (score > alpha) alpha = score;
 
     MoveList moves;
-    generate_captures(board_.pos_, moves);
+    generate_captures(board_.position(), moves);
 
     for (int i = 0; i < moves.count; ++i) {
         Move move = moves[i];
@@ -237,7 +233,7 @@ int Search::quiescence(int alpha, int beta, int ply) {
 
         board_.do_move(move);
         int s = -quiescence(-beta, -alpha, ply + 1);
-        board_.unmake_move(move);
+        board_.undo_move(move);
 
         if (stopped_) return 0;
         if (s >= beta) return s;
@@ -249,11 +245,9 @@ int Search::quiescence(int alpha, int beta, int ply) {
 
 int Search::evaluate() {
     if (options_.use_nnue) {
-        return NNUE::evaluate(board_.pos_, board_.side_to_move());
-    } else if (options_.use_nn) {
-        return NeuralNetwork::evaluate(board_.pos_);
+        return NNUE::evaluate(board_.position(), board_.side_to_move());
     }
-    return evaluate_classic(board_.pos_, board_.side_to_move());
+    return evaluate_classic(board_.position(), board_.side_to_move());
 }
 
 bool Search::time_up() const {

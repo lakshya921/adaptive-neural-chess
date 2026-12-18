@@ -224,14 +224,14 @@ void generate_pseudo_legal_moves(const Position& pos, MoveList& list) {
     if (us == Color::White) {
         if (pos.castle_rights & static_cast<uint8_t>(CastleRight::WhiteKing)) {
             if (!(all & (SQUARE_BB[square_index(Square::F1)] | SQUARE_BB[square_index(Square::G1)]))) {
-                if (!is_attacked(Square::E1, them, all) && !is_attacked(Square::F1, them, all) && !is_attacked(Square::G1, them, all)) {
+                if (!is_attacked(pos, Square::E1, them) && !is_attacked(pos, Square::F1, them) && !is_attacked(pos, Square::G1, them)) {
                     list.add(Move(Square::E1, Square::G1, MoveFlag::KingCastle));
                 }
             }
         }
         if (pos.castle_rights & static_cast<uint8_t>(CastleRight::WhiteQueen)) {
             if (!(all & (SQUARE_BB[square_index(Square::D1)] | SQUARE_BB[square_index(Square::C1)] | SQUARE_BB[square_index(Square::B1)]))) {
-                if (!is_attacked(Square::E1, them, all) && !is_attacked(Square::D1, them, all) && !is_attacked(Square::C1, them, all)) {
+                if (!is_attacked(pos, Square::E1, them) && !is_attacked(pos, Square::D1, them) && !is_attacked(pos, Square::C1, them)) {
                     list.add(Move(Square::E1, Square::C1, MoveFlag::QueenCastle));
                 }
             }
@@ -239,14 +239,14 @@ void generate_pseudo_legal_moves(const Position& pos, MoveList& list) {
     } else {
         if (pos.castle_rights & static_cast<uint8_t>(CastleRight::BlackKing)) {
             if (!(all & (SQUARE_BB[square_index(Square::F8)] | SQUARE_BB[square_index(Square::G8)]))) {
-                if (!is_attacked(Square::E8, them, all) && !is_attacked(Square::F8, them, all) && !is_attacked(Square::G8, them, all)) {
+                if (!is_attacked(pos, Square::E8, them) && !is_attacked(pos, Square::F8, them) && !is_attacked(pos, Square::G8, them)) {
                     list.add(Move(Square::E8, Square::G8, MoveFlag::KingCastle));
                 }
             }
         }
         if (pos.castle_rights & static_cast<uint8_t>(CastleRight::BlackQueen)) {
             if (!(all & (SQUARE_BB[square_index(Square::D8)] | SQUARE_BB[square_index(Square::C8)] | SQUARE_BB[square_index(Square::B8)]))) {
-                if (!is_attacked(Square::E8, them, all) && !is_attacked(Square::D8, them, all) && !is_attacked(Square::C8, them, all)) {
+                if (!is_attacked(pos, Square::E8, them) && !is_attacked(pos, Square::D8, them) && !is_attacked(pos, Square::C8, them)) {
                     list.add(Move(Square::E8, Square::C8, MoveFlag::QueenCastle));
                 }
             }
@@ -254,8 +254,24 @@ void generate_pseudo_legal_moves(const Position& pos, MoveList& list) {
     }
 }
 
-bool is_attacked(Square s, Color by, U64 occupied) {
+bool is_attacked(const Position& pos, Square s, Color by) {
     int them_i = color_index(by);
+
+    U64 pawn_attacks_bb = pawn_attack_bb(by, s);
+    if (pawn_attacks_bb & pos.pieces[them_i][piece_index(PieceType::Pawn)]) return true;
+
+    U64 knight_attacks_bb = knight_attack_bb(s);
+    if (knight_attacks_bb & pos.pieces[them_i][piece_index(PieceType::Knight)]) return true;
+
+    U64 king_attacks_bb = king_attack_bb(s);
+    if (king_attacks_bb & pos.pieces[them_i][piece_index(PieceType::King)]) return true;
+
+    U64 bishop_attacks_bb = bishop_attacks(s, pos.all_occupied);
+    if (bishop_attacks_bb & (pos.pieces[them_i][piece_index(PieceType::Bishop)] | pos.pieces[them_i][piece_index(PieceType::Queen)])) return true;
+
+    U64 rook_attacks_bb = rook_attacks(s, pos.all_occupied);
+    if (rook_attacks_bb & (pos.pieces[them_i][piece_index(PieceType::Rook)] | pos.pieces[them_i][piece_index(PieceType::Queen)])) return true;
+
     return false;
 }
 

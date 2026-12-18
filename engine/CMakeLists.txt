@@ -14,6 +14,7 @@ endif()
 option(BUILD_WASM "Build for WebAssembly with Emscripten" OFF)
 option(BUILD_TESTS "Build unit tests" ON)
 option(BUILD_UCI "Build UCI executable" ON)
+option(BUILD_STORAGE "Build storage module (requires nlohmann/json)" OFF)
 
 if(BUILD_WASM)
     set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -s WASM=1 -s MODULARIZE=1 -s EXPORT_NAME=ChessEngine -s EXPORT_ES6=0 -s ALLOW_MEMORY_GROWTH=1 -s INITIAL_MEMORY=64MB -s MAXIMUM_MEMORY=512MB -s PTHREAD_POOL_SIZE=4 -pthread -s USE_PTHREADS=1")
@@ -31,12 +32,13 @@ add_library(chess_core STATIC
     src/evaluation/evaluate.cpp
     src/evaluation/nnue.cpp
     src/neural/network.cpp
-    src/neural/training.cpp
-    src/training/selfplay.cpp
     src/training/experience.cpp
-    src/storage/storage.cpp
     src/uci/uci.cpp
 )
+
+if(BUILD_STORAGE)
+    target_sources(chess_core PRIVATE src/storage/storage.cpp)
+endif()
 
 target_include_directories(chess_core PUBLIC include)
 

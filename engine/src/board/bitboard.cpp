@@ -1,22 +1,23 @@
 #include "chess/bitboard.h"
 #include "chess/types.h"
 #include <array>
+#include <random>
 
 namespace chess {
 
-constexpr U64 pawn_attacks[2][64] = {};
-constexpr U64 knight_attacks_table[64] = {};
-constexpr U64 king_attacks_table[64] = {};
-constexpr U64 ray_up[64] = {};
-constexpr U64 ray_down[64] = {};
-constexpr U64 ray_left[64] = {};
-constexpr U64 ray_right[64] = {};
-constexpr U64 ray_up_left[64] = {};
-constexpr U64 ray_up_right[64] = {};
-constexpr U64 ray_down_left[64] = {};
-constexpr U64 ray_down_right[64] = {};
-constexpr U64 rook_rays[64][4] = {};
-constexpr U64 bishop_rays[64][4] = {};
+U64 pawn_attacks[2][64];
+U64 knight_attacks_table[64];
+U64 king_attacks_table[64];
+U64 ray_up[64];
+U64 ray_down[64];
+U64 ray_left[64];
+U64 ray_right[64];
+U64 ray_up_left[64];
+U64 ray_up_right[64];
+U64 ray_down_left[64];
+U64 ray_down_right[64];
+U64 rook_rays[64][4];
+U64 bishop_rays[64][4];
 
 static U64 rook_magic[64];
 static U64 bishop_magic[64];
@@ -133,6 +134,33 @@ void init_bitboard_tables() {
     static bool initialized = false;
     if (initialized) return;
     initialized = true;
+
+    for (int sq = 0; sq < 64; ++sq) {
+        pawn_attacks[0][sq] = init_pawn_attacks_white(sq);
+        pawn_attacks[1][sq] = init_pawn_attacks_black(sq);
+        knight_attacks_table[sq] = init_knight_attacks(sq);
+        king_attacks_table[sq] = init_king_attacks(sq);
+        ray_up[sq] = init_ray_up(sq);
+        ray_down[sq] = init_ray_down(sq);
+        ray_left[sq] = init_ray_left(sq);
+        ray_right[sq] = init_ray_right(sq);
+        ray_up_left[sq] = init_ray_up_left(sq);
+        ray_up_right[sq] = init_ray_up_right(sq);
+        ray_down_left[sq] = init_ray_down_left(sq);
+        ray_down_right[sq] = init_ray_down_right(sq);
+    }
+
+    for (int sq = 0; sq < 64; ++sq) {
+        rook_rays[sq][0] = ray_up[sq];
+        rook_rays[sq][1] = ray_down[sq];
+        rook_rays[sq][2] = ray_right[sq];
+        rook_rays[sq][3] = ray_left[sq];
+
+        bishop_rays[sq][0] = ray_up_right[sq];
+        bishop_rays[sq][1] = ray_up_left[sq];
+        bishop_rays[sq][2] = ray_down_right[sq];
+        bishop_rays[sq][3] = ray_down_left[sq];
+    }
 
     std::mt19937_64 rng(0xDEADBEEF);
 

@@ -35,7 +35,7 @@ void init() {
     if (initialized_) return;
     init_feature_indices();
 
-    std::mt19937 rng(0xNNUE);
+    std::mt19937 rng(0xFEEDFACE);
     std::uniform_int_distribution<int16_t> dist(-127, 127);
 
     for (int i = 0; i < INPUT_DIM; ++i) {

@@ -226,8 +226,9 @@ Move uci_to_move(const std::string& uci, const Board& board) {
     Square to = square_from_coords(to_file, to_rank);
 
     MoveFlag flag = MoveFlag::Quiet;
+    char promo = 0;
     if (uci.length() == 5) {
-        char promo = uci[4];
+        promo = uci[4];
         if (promo == 'q') flag = MoveFlag::QueenPromotion;
         else if (promo == 'r') flag = MoveFlag::RookPromotion;
         else if (promo == 'b') flag = MoveFlag::BishopPromotion;
@@ -250,7 +251,6 @@ Move uci_to_move(const std::string& uci, const Board& board) {
             }
         } else if ((to_rank == 7 && from_rank == 6) || (to_rank == 0 && from_rank == 1)) {
             if (uci.length() == 5) {
-                char promo = uci[4];
                 if (promo == 'q') flag = MoveFlag::QueenPromotion;
                 else if (promo == 'r') flag = MoveFlag::RookPromotion;
                 else if (promo == 'b') flag = MoveFlag::BishopPromotion;

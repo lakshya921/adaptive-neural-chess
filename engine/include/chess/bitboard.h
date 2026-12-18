@@ -3,19 +3,19 @@
 
 namespace chess {
 
-constexpr U64 pawn_attacks[2][64];
-constexpr U64 knight_attacks_table[64];
-constexpr U64 king_attacks_table[64];
-constexpr U64 ray_up[64];
-constexpr U64 ray_down[64];
-constexpr U64 ray_left[64];
-constexpr U64 ray_right[64];
-constexpr U64 ray_up_left[64];
-constexpr U64 ray_up_right[64];
-constexpr U64 ray_down_left[64];
-constexpr U64 ray_down_right[64];
-constexpr U64 rook_rays[64][4];
-constexpr U64 bishop_rays[64][4];
+extern U64 pawn_attacks[2][64];
+extern U64 knight_attacks_table[64];
+extern U64 king_attacks_table[64];
+extern U64 ray_up[64];
+extern U64 ray_down[64];
+extern U64 ray_left[64];
+extern U64 ray_right[64];
+extern U64 ray_up_left[64];
+extern U64 ray_up_right[64];
+extern U64 ray_down_left[64];
+extern U64 ray_down_right[64];
+extern U64 rook_rays[64][4];
+extern U64 bishop_rays[64][4];
 
 void init_bitboard_tables();
 

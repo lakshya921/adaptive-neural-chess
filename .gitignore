@@ -9,6 +9,7 @@ build_wasm/
 # Executables
 adaptive-chess
 test_*
+!engine/tests/test_*.cpp
 
 # WebAssembly
 wasm/build/

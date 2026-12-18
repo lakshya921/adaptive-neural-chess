@@ -111,7 +111,7 @@ int evaluate_classic(const Position& pos, Color side) {
             int count = popcount(bb);
             score += sign * count * PIECE_VALUES[pt];
 
-            if (pt != PieceType::King) phase += count * (pt == PieceType::Queen ? 4 : pt == PieceType::Rook ? 2 : 1);
+            if (static_cast<PieceType>(pt) != PieceType::King) phase += count * (static_cast<PieceType>(pt) == PieceType::Queen ? 4 : static_cast<PieceType>(pt) == PieceType::Rook ? 2 : 1);
 
             while (bb) {
                 int sq = lsb(bb);

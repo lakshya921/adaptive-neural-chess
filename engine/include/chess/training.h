@@ -1,6 +1,7 @@
 #pragma once
 #include "types.h"
 #include "neural.h"
+#include "board.h"
 #include <vector>
 #include <deque>
 #include <mutex>
