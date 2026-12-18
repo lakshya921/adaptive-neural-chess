@@ -1,0 +1,61 @@
+# Build directories
+build/
+build_wasm/
+*.o
+*.a
+*.so
+*.dylib
+
+# Executables
+adaptive-chess
+test_*
+
+# WebAssembly
+wasm/build/
+frontend/public/chess_engine.js
+frontend/public/chess_engine.wasm
+
+# Frontend
+frontend/.next/
+frontend/node_modules/
+frontend/*.log
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+npm-debug.log*
+
+# Testing
+coverage/
+*.gcda
+*.gcno
+*.gcov
+
+# Model checkpoints
+*.bin
+*.model
+checkpoints/
+
+# Storage
+storage/
+data/
+*.db
+*.sqlite
+
+# Environment
+.env
+.env.local
+.env.production
+
+# Vercel
+.vercel
